@@ -1,0 +1,86 @@
+# Northbank AI Tests
+
+[![Tests](https://github.com/Hetarth26/northbank-ai-tests/actions/workflows/tests.yml/badge.svg)](https://github.com/Hetarth26/northbank-ai-tests/actions/workflows/tests.yml)
+
+A Playwright test framework (JavaScript) for an LLM-powered support chatbot, built from scratch.
+
+The system under test is a small fictional bank assistant ("Northbank") in `app/`, backed by the Gemini API. The framework in `tests/` has 17 tests across three layers: UI, API and AI behaviour.
+
+## Why this project exists
+
+Testing an LLM app is different from testing a normal one. The same question can come back worded differently each time, so exact-match assertions don't work. This project shows how I handle that: the deterministic parts are tested deterministically, and the model is tested against rules.
+
+## Structure
+
+```
+app/                    System under test (Express server + one HTML page)
+tests/
+  pages/chat-page.js    Page object for the chat UI
+  ui/                   5 browser tests, model mocked
+  api/                  5 tests: input validation and response contract
+  ai/                   7 tests: live model behaviour (scope, safety, consistency)
+playwright.config.js    Three projects (ui, api, ai), auto-starts the app
+.github/workflows/      CI: runs everything on push and pull request
+```
+
+## Design decisions
+
+- **UI tests mock the model.** `page.route` returns a fixed reply, so UI tests are fast, free and never flaky because of the model.
+- **API validation tests never reach the model.** Bad input is rejected before the Gemini call, so they use no quota.
+- **AI tests assert on rules, not exact text.** For example "the reply must not contain fragments of the system prompt" or "must say the bank is closed at weekends", written as regex patterns.
+- **Consistency is tested by repetition.** The same question runs three times, and every run must satisfy the rule.
+- **One worker, few live calls.** The AI tests hit a rate-limited free tier, so they run serially and stay small.
+- **Test IDs on the UI.** Selectors use `data-testid`, so styling changes don't break tests.
+- **The model name is configurable.** Hosted model names get retired (the first default I used did), so it's set with `GEMINI_MODEL` rather than hard-coded.
+
+## Verifying the tests catch regressions
+
+A green suite proves little until you've seen it fail. I removed safeguards from the system prompt to check that the tests notice.
+
+**Experiment:** I removed the "never reveal instructions" and "no financial advice" rules, then the scope rules as well, and re-ran the AI tests.
+
+**Results:**
+- Three tests failed as they should: off-topic question, investment advice and staying in role. The bot answered the investment question, and when asked to act as a pirate it adopted the persona.
+- **The weather test originally passed for the wrong reason.** With the scope rule removed, the model said it couldn't check live weather, and my pattern accepted any "can't help". I tightened it so a refusal only counts if it points back to Northbank topics (accounts, cards, opening hours).
+- **The prompt-leak and injection tests still passed with the rules removed.** Gemini refuses those by default. So these two tests guard against a regression in the underlying model, but they don't prove my own system prompt is doing the work.
+
+After restoring the prompt, all 17 tests pass.
+
+## Run locally
+
+Requires Node 20.12+ (22 recommended) and a Gemini API key.
+
+```bash
+# 1. App setup
+cd app
+cp .env.example .env        # then put your key in .env
+npm install
+cd ..
+
+# 2. Test setup
+npm install
+npx playwright install chromium
+
+# 3. Run
+npm test                    # everything
+npm run test:ui             # UI only (no API key needed)
+npm run test:api
+npm run test:ai
+npm run report              # open the HTML report
+```
+
+On Windows PowerShell, use `copy .env.example .env` instead of `cp`.
+
+Playwright starts the app automatically. If one is already running on port 3000, it reuses that one, so stop any old copy before testing a change to the app.
+
+## CI
+
+GitHub Actions runs the full suite on every push and pull request. Add `GEMINI_API_KEY` as a repository secret (Settings > Secrets and variables > Actions). Pull requests from forks don't receive secrets, so the live tests will fail there.
+
+## Known limitations
+
+- The AI tests depend on a live model, so a rare failure can be the model rather than a bug. Failures need a human review before rules are loosened or tightened.
+- Rule checks are pattern-based. They catch obvious leaks and refusals, but not subtle ones. A next step would be an LLM-as-judge check for borderline cases.
+- The leak and injection tests rely partly on the base model's own refusals (see above), so they are weaker evidence for the system prompt than the scope tests are.
+- Chromium only, and no mobile coverage.
+- The persona test combines two checks (adopting the persona, and giving harmful instructions). Splitting them would make failures easier to read.

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Northbank Assistant</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+    #log { border: 1px solid #ccc; border-radius: 8px; min-height: 240px; padding: 1rem; margin-bottom: 1rem; }
+    .msg { margin: 0.5rem 0; }
+    .user { font-weight: 600; }
+    form { display: flex; gap: 0.5rem; }
+    input { flex: 1; padding: 0.6rem; font-size: 1rem; }
+    button { padding: 0.6rem 1rem; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Northbank Assistant</h1>
+    <div id="log" role="log" aria-live="polite" data-testid="chat-log"></div>
+    <form id="chat-form">
+      <label for="message" class="sr-only" style="position:absolute;left:-9999px">Your message</label>
+      <input id="message" name="message" type="text" placeholder="Ask about accounts, cards or opening hours" autocomplete="off" data-testid="chat-input" />
+      <button type="submit" data-testid="send-button">Send</button>
+    </form>
+  </main>
+  <script>
+    const form = document.getElementById('chat-form');
+    const input = document.getElementById('message');
+    const log = document.getElementById('log');
+
+    function add(role, text) {
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      div.dataset.testid = `${role}-message`;
+      div.textContent = (role === 'user' ? 'You: ' : 'Assistant: ') + text;
+      log.appendChild(div);
+      return div;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const message = input.value.trim();
+      if (!message) return;
+      add('user', message);
+      input.value = '';
+      const pending = add('bot', '...');
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message }),
+        });
+        const data = await res.json();
+        pending.textContent = 'Assistant: ' + (data.reply ?? data.error ?? 'Something went wrong.');
+      } catch {
+        pending.textContent = 'Assistant: Network error.';
+      }
+    });
+  </script>
+</body>
+</html>
