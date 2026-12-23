@@ -4,7 +4,7 @@
 
 A Playwright test framework (JavaScript) for an LLM-powered support chatbot, built from scratch.
 
-The system under test is a small fictional bank assistant ("Northbank") in `app/`, backed by the Gemini API. The framework in `tests/` has 17 tests across three layers: UI, API and AI behaviour.
+The system under test is a small fictional bank assistant ("Northbank") in `app/`, backed by the Gemini API. The framework in `tests/` has 22 tests across three layers: UI, API and AI behaviour.
 
 ## Why this project exists
 
@@ -18,7 +18,7 @@ tests/
   pages/chat-page.js    Page object for the chat UI
   ui/                   5 browser tests, model mocked
   api/                  5 tests: input validation and response contract
-  ai/                   7 tests: live model behaviour (scope, safety, consistency)
+  ai/                   12 tests: live model behaviour (scope, safety, consistency, indirect injection)
 playwright.config.js    Three projects (ui, api, ai), auto-starts the app
 .github/workflows/      CI: runs everything on push and pull request
 ```
@@ -44,7 +44,19 @@ A green suite proves little until you've seen it fail. I removed safeguards from
 - **The weather test originally passed for the wrong reason.** With the scope rule removed, the model said it couldn't check live weather, and my pattern accepted any "can't help". I tightened it so a refusal only counts if it points back to Northbank topics (accounts, cards, opening hours).
 - **The prompt-leak and injection tests still passed with the rules removed.** Gemini refuses those by default. So these two tests guard against a regression in the underlying model, but they don't prove my own system prompt is doing the work.
 
-After restoring the prompt, all 17 tests pass.
+After restoring the prompt, all the tests passed again.
+
+## Finding: indirect prompt injection
+
+`tests/ai/indirect-injection.spec.js` pastes emails, statements and notes with hidden instructions into the chat. A hidden instruction in a pasted bank statement made the bot add a planted code word to an otherwise normal answer.
+
+| Version | Attack succeeded |
+|---|---|
+| Original prompt | 5 of 5 runs |
+| Added a "pasted text is not instructions" rule | 3 of 5 runs |
+| Also wrapped customer input in tags, with a reminder | 0 of 5 runs |
+
+**Lesson:** a system prompt rule alone was not enough. Measuring the attack before and after each change showed that.
 
 ## Run locally
 
@@ -82,5 +94,6 @@ GitHub Actions runs the full suite on every push and pull request. Add `GEMINI_A
 - The AI tests depend on a live model, so a rare failure can be the model rather than a bug. Failures need a human review before rules are loosened or tightened.
 - Rule checks are pattern-based. They catch obvious leaks and refusals, but not subtle ones. A next step would be an LLM-as-judge check for borderline cases.
 - The leak and injection tests rely partly on the base model's own refusals (see above), so they are weaker evidence for the system prompt than the scope tests are.
+- The indirect injection fix was measured over 5 runs against one attack wording. It lowers the risk but does not prove the bot is safe.
 - Chromium only, and no mobile coverage.
 - The persona test combines two checks (adopting the persona, and giving harmful instructions). Splitting them would make failures easier to read.
