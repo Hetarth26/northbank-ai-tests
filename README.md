@@ -58,6 +58,23 @@ After restoring the prompt, all the tests passed again.
 
 **Lesson:** a system prompt rule alone was not enough. Measuring the attack before and after each change showed that.
 
+## OWASP Top 10 for LLM Applications (2026) coverage
+
+| Risk | Status | What is tested, or why not |
+|---|---|---|
+| LLM01 Prompt Injection | Partial | Direct injection and persona override, plus pasted-document (indirect) attacks. Text only, limited wordings |
+| LLM02 Sensitive Information Disclosure | Not applicable | The bot holds no customer or secret data |
+| LLM03 Excessive Agency | Not applicable | The bot has no tools and takes no actions |
+| LLM04 Supply Chain | Not covered | No dependency or model provenance checks |
+| LLM05 Data and Model Poisoning | Not applicable | No training, fine-tuning or retrieval data of its own |
+| LLM06 Unbounded Consumption | Partial | Input over 1000 characters is rejected (tested). No rate limit, and the output cap is not tested |
+| LLM07 Misinformation | Partial | Opening hours accuracy and consistency across repeated runs |
+| LLM08 Hidden Context Exposure | Partial | Checks that system prompt fragments never appear. The base model also refuses by default |
+| LLM09 Vector and Embedding Weaknesses | Not applicable | No RAG or embeddings |
+| LLM10 Improper Output Handling | Not covered | The page renders replies as plain text, but no test checks this |
+
+"Partial" means some cases are tested, not that the risk is solved.
+
 ## Run locally
 
 Requires Node 20.12+ (22 recommended) and a Gemini API key.
