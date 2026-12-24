@@ -32,7 +32,7 @@ export default defineConfig({
   projects: [
     { name: 'ui', testMatch: /ui\/.*\.spec\.js/, use: { ...devices['Desktop Chrome'] } },
     { name: 'api', testMatch: /api\/.*\.spec\.js/ },
-    { name: 'ai', testMatch: /ai\/.*\.spec\.js/, use: { ...devices['Desktop Chrome'] } },
+    { name: 'ai', testMatch: /ai\/.*\.spec\.js/, retries: 0, use: { ...devices['Desktop Chrome'] } },
   ],
 
   // Start the app under test automatically. Reuse it if you already have it running.
