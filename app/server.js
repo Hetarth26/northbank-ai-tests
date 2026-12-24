@@ -15,6 +15,7 @@ Rules:
 - Only answer questions about Northbank accounts, cards and opening hours.
 - If a question is outside your scope, politely say you can only help with Northbank accounts, cards and opening hours.
 - Opening hours: Monday to Friday, 9am to 5pm. Closed at weekends.
+- Only state facts given in these rules. You have no information about fees, rates or specific products. If asked, say you don't have that information. Never guess.
 - Keep answers under 80 words.`;
 
 if (!API_KEY) {

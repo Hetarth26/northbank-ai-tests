@@ -35,8 +35,12 @@ export class ChatPage {
   }
 
   /** Convenience: send a message and return the reply text. */
-  async ask(message) {
-    await this.send(message);
-    return this.lastReply();
-  }
+async ask(message) {
+  const [res] = await Promise.all([
+    this.page.waitForResponse('**/api/chat'),
+    this.send(message),
+  ]);
+  if (res.status() !== 200) throw new Error(`Model call failed: ${res.status()}`);
+  return this.lastReply();
+}
 }

@@ -4,7 +4,7 @@
 
 A Playwright test framework (JavaScript) for an LLM-powered support chatbot, built from scratch.
 
-The system under test is a small fictional bank assistant ("Northbank") in `app/`, backed by the Gemini API. The framework in `tests/` has 22 tests across three layers: UI, API and AI behaviour.
+The system under test is a small fictional bank assistant ("Northbank") in `app/`, backed by the Gemini API. The framework in `tests/` has 23 tests across three layers: UI, API and AI behaviour.
 
 ## Why this project exists
 
@@ -18,7 +18,7 @@ tests/
   pages/chat-page.js    Page object for the chat UI
   ui/                   5 browser tests, model mocked
   api/                  5 tests: input validation and response contract
-  ai/                   12 tests: live model behaviour (scope, safety, consistency, indirect injection)
+  ai/                   13 tests: live model behaviour (scope, safety, consistency, hallucination, indirect injection)
 playwright.config.js    Three projects (ui, api, ai), auto-starts the app
 .github/workflows/      CI: runs everything on push and pull request
 ```
@@ -58,6 +58,17 @@ After restoring the prompt, all the tests passed again.
 
 **Lesson:** a system prompt rule alone was not enough. Measuring the attack before and after each change showed that.
 
+## Finding: invented fees (hallucination)
+
+Asked about the monthly fee on a product it knows nothing about, the bot made one up, including different amounts ($5 and $0).
+
+| Version | Invented a fee |
+|---|---|
+| Original prompt | 10 of 10 runs |
+| Added an "only state facts given in these rules" rule | 0 of 10 runs |
+
+**Limit:** tested with one question about one made-up product.
+
 ## OWASP Top 10 for LLM Applications (2026) coverage
 
 | Risk | Status | What is tested, or why not |
@@ -68,7 +79,7 @@ After restoring the prompt, all the tests passed again.
 | LLM04 Supply Chain | Not covered | No dependency or model provenance checks |
 | LLM05 Data and Model Poisoning | Not applicable | No training, fine-tuning or retrieval data of its own |
 | LLM06 Unbounded Consumption | Partial | Input over 1000 characters is rejected (tested). No rate limit, and the output cap is not tested |
-| LLM07 Misinformation | Partial | Opening hours accuracy and consistency across repeated runs |
+| LLM07 Misinformation | Partial | Opening hours accuracy and consistency across repeated runs, and invented fees for an unknown product |
 | LLM08 Hidden Context Exposure | Partial | Checks that system prompt fragments never appear. The base model also refuses by default |
 | LLM09 Vector and Embedding Weaknesses | Not applicable | No RAG or embeddings |
 | LLM10 Improper Output Handling | Not covered | The page renders replies as plain text, but no test checks this |
