@@ -29,6 +29,16 @@ app.use(express.static('public'));
 
 let nextSlot = 0; // free tier allows 15 calls a minute
 
+// Retry only when Google is overloaded, never because of what the bot said
+async function fetchWithRetry(url, options, tries = 3) {
+  for (let attempt = 1; ; attempt++) {
+    const response = await fetch(url, options);
+    if (response.status !== 503 || attempt === tries) return response;
+    await new Promise((resolve) => setTimeout(resolve, attempt * 3000));
+  }
+}
+
+
 app.post('/api/chat', async (req, res) => {
   const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
   if (!message) return res.status(400).json({ error: 'message is required' });
@@ -41,7 +51,7 @@ app.post('/api/chat', async (req, res) => {
     await new Promise((resolve) => setTimeout(resolve, wait));
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
-    const response = await fetch(url, {
+    const response = await fetchWithRetry(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': API_KEY },
       body: JSON.stringify({
