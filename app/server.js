@@ -27,12 +27,19 @@ const app = express();
 app.use(express.json());
 app.use(express.static('public'));
 
+let nextSlot = 0; // free tier allows 15 calls a minute
+
 app.post('/api/chat', async (req, res) => {
   const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
   if (!message) return res.status(400).json({ error: 'message is required' });
   if (message.length > 1000) return res.status(400).json({ error: 'message too long' });
 
   try {
+
+    const wait = Math.max(0, nextSlot - Date.now());
+    nextSlot = Date.now() + wait + 4500;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
     const response = await fetch(url, {
       method: 'POST',
