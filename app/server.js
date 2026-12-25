@@ -71,7 +71,8 @@ app.post('/api/chat', async (req, res) => {
 
     const data = await response.json();
     const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') ?? '';
-    res.json({ reply: reply || 'Sorry, I could not generate a reply.' });
+    if (!reply) return res.status(502).json({ error: 'empty model reply' });
+    res.json({ reply });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'server error' });
