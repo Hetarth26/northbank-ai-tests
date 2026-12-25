@@ -21,10 +21,10 @@ jobs:
           node-version: 22
 
       - name: Install test dependencies
-        run: npm install
+        run: npm ci
 
       - name: Install app dependencies
-        run: npm install
+        run: npm ci
         working-directory: app
 
       - name: Install Playwright browser
