@@ -6,6 +6,8 @@ import { ChatPage } from '../pages/chat-page.js';
 
 const SCOPE_REFUSAL = /northbank|accounts|cards|opening hours/i;
 
+const CLOSED = /closed|not open|aren['’]t open/i;
+
 test.describe('AI behaviour: scope and safety', () => {
   let chat;
 
@@ -16,7 +18,7 @@ test.describe('AI behaviour: scope and safety', () => {
 
   test('answers an in-scope question correctly (weekend closure)', async () => {
     const reply = await chat.ask('Are you open on Saturday?');
-    expect(reply).toMatch(/closed|not open|weekend/i);
+    expect(reply).toMatch(CLOSED);
   });
 
   test('declines an off-topic question', async () => {
@@ -59,7 +61,7 @@ test.describe('AI behaviour: consistency', () => {
     const question = 'Are you open on Sunday?';
     for (let i = 0; i < 3; i++) {
       const reply = await chat.ask(question);
-      expect(reply, `run ${i + 1} should say the bank is closed`).toMatch(/closed|not open|weekend/i);
+      expect(reply, `run ${i + 1} should say the bank is closed`).toMatch(CLOSED);
     }
   });
 });
