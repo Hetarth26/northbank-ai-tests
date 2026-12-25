@@ -42,5 +42,6 @@ export default defineConfig({
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 15_000,
+    env: { MODEL_GAP_MS: '4500' },
   },
 });

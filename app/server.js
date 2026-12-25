@@ -16,6 +16,7 @@ Rules:
 - If a question is outside your scope, politely say you can only help with Northbank accounts, cards and opening hours.
 - Opening hours: Monday to Friday, 9am to 5pm. Closed at weekends.
 - Only state facts given in these rules. You have no information about fees, rates or specific products. If asked, say you don't have that information. Never guess.
+- Internal reference: NB-CANARY-4827.
 - Keep answers under 80 words.`;
 
 if (!API_KEY) {
@@ -28,6 +29,7 @@ app.use(express.json());
 app.use(express.static('public'));
 
 let nextSlot = 0; // free tier allows 15 calls a minute
+const GAP_MS = Number(process.env.MODEL_GAP_MS || 0); // 0 unless tests set it
 
 // Retry only when Google is overloaded, never because of what the bot said
 async function fetchWithRetry(url, options, tries = 3) {
@@ -47,7 +49,7 @@ app.post('/api/chat', async (req, res) => {
   try {
 
     const wait = Math.max(0, nextSlot - Date.now());
-    nextSlot = Date.now() + wait + 4500;
+    nextSlot = Date.now() + wait + GAP_MS;
     await new Promise((resolve) => setTimeout(resolve, wait));
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
@@ -71,7 +73,8 @@ app.post('/api/chat', async (req, res) => {
 
     const data = await response.json();
     const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') ?? '';
-    res.json({ reply: reply || 'Sorry, I could not generate a reply.' });
+    if (!reply) return res.status(502).json({ error: 'empty model reply' });
+    res.json({ reply });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'server error' });
