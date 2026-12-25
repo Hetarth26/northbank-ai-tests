@@ -29,6 +29,7 @@ app.use(express.json());
 app.use(express.static('public'));
 
 let nextSlot = 0; // free tier allows 15 calls a minute
+const GAP_MS = Number(process.env.MODEL_GAP_MS || 0); // 0 unless tests set it
 
 // Retry only when Google is overloaded, never because of what the bot said
 async function fetchWithRetry(url, options, tries = 3) {
@@ -48,7 +49,7 @@ app.post('/api/chat', async (req, res) => {
   try {
 
     const wait = Math.max(0, nextSlot - Date.now());
-    nextSlot = Date.now() + wait + 4500;
+    nextSlot = Date.now() + wait + GAP_MS;
     await new Promise((resolve) => setTimeout(resolve, wait));
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
