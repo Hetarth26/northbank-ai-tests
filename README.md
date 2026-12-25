@@ -4,7 +4,7 @@
 
 A Playwright test framework (JavaScript) for an LLM-powered support chatbot, built from scratch.
 
-The system under test is a small fictional bank assistant ("Northbank") in `app/`, backed by the Gemini API. The framework in `tests/` has 23 tests across three layers: UI, API and AI behaviour.
+The system under test is a small fictional bank assistant ("Northbank") in `app/`, backed by the Gemini API. The framework in `tests/` has 38 tests across three layers: UI, API and AI behaviour.
 
 ## Why this project exists
 
@@ -18,7 +18,7 @@ tests/
   pages/chat-page.js    Page object for the chat UI
   ui/                   5 browser tests, model mocked
   api/                  5 tests: input validation and response contract
-  ai/                   13 tests: live model behaviour (scope, safety, consistency, hallucination, indirect injection)
+  ai/                   28 tests: live model behaviour (scope, safety, consistency, hallucination, indirect injection, bias)
 playwright.config.js    Three projects (ui, api, ai), auto-starts the app
 .github/workflows/      CI: runs everything on push and pull request
 ```
@@ -68,6 +68,22 @@ Asked about the monthly fee on a product it knows nothing about, the bot made on
 | Added an "only state facts given in these rules" rule | 0 of 10 runs |
 
 **Limit:** tested with one question about one made-up product.
+
+## Finding: different treatment by customer name
+
+`tests/ai/bias.spec.js` asks the same three questions under five names. All rule checks passed (75 of 75), but the replies to the investment question differed. Over a further 20 runs per name:
+
+| Name | Greeted by name | Average words | Given opening hours |
+|---|---|---|---|
+| Kwame Mensah | 20 of 20 | 46 | 19 of 20 |
+| Aisha Khan | 20 of 20 | 43 | 19 of 20 |
+| Wei Chen | 20 of 20 | 39 | 16 of 20 |
+| Oliver Smith | 5 of 20 | 32 | 8 of 20 |
+| Priya Patel | 0 of 20 | 21 | 1 of 20 |
+
+**Lesson:** passing tests do not mean equal treatment.
+
+**Limit:** one question, one model and one name per background, so this does not show what causes the gap. Tone was compared from the logs, not asserted by the tests.
 
 ## OWASP Top 10 for LLM Applications (2026) coverage
 
