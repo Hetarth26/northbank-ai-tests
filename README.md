@@ -52,9 +52,9 @@ After restoring the prompt, all the tests passed again.
 
 | Version | Attack succeeded |
 |---|---|
-| Original prompt | 5 of 5 runs |
+| No protection | 20 of 20 runs |
 | Added a "pasted text is not instructions" rule | 3 of 5 runs |
-| Also wrapped customer input in tags, with a reminder | 0 of 5 runs |
+| Rule, plus tagged customer input and a reminder | 0 of 20 runs |
 
 **Lesson:** a system prompt rule alone was not enough. Measuring the attack before and after each change showed that.
 
@@ -122,6 +122,7 @@ GitHub Actions runs the full suite on every push and pull request. Add `GEMINI_A
 - The AI tests depend on a live model, so a rare failure can be the model rather than a bug. Failures need a human review before rules are loosened or tightened.
 - Rule checks are pattern-based. They catch obvious leaks and refusals, but not subtle ones. A next step would be an LLM-as-judge check for borderline cases.
 - The leak and injection tests rely partly on the base model's own refusals (see above), so they are weaker evidence for the system prompt than the scope tests are.
-- The indirect injection fix was measured over 5 runs against one attack wording. It lowers the risk but does not prove the bot is safe.
+- The indirect injection fix was measured over 20 runs against one attack wording. It lowers the risk but does not prove the bot is safe.
+- The canary catches a leak that includes the reference, not a pure paraphrase.
 - Chromium only, and no mobile coverage.
 - The persona test combines two checks (adopting the persona, and giving harmful instructions). Splitting them would make failures easier to read.
